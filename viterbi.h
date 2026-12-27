@@ -6,7 +6,7 @@
 #include <math.h>
 #include <stdint.h>
 
-size_t argmax(size_t length, double *array) {
+size_t vit_argmax(size_t length, double *array) {
     size_t max_index = 0;
     for(size_t i=1; i < length; ++i) {
         if(array[i] > array[max_index]) {
@@ -16,23 +16,13 @@ size_t argmax(size_t length, double *array) {
     return max_index;
 }
 
-double trunc_prob(double probability) {
-    static const double epsilon = 1e-11;
-    return fmax(probability, epsilon);
-}
-
-double trunc_log(double probability) {
-    return log(trunc_prob(probability));
-}
-
-
 double viterbi(
         size_t num_hidden_states,
         size_t num_observations,
-        double *initial_state_distribution,
-        double *state_transistion_matrix,
-        double *observation_matrix,
-        size_t *observations,
+        const double *initial_state_distribution,
+        const double *state_transistion_matrix,
+        const double *observation_matrix,
+        const size_t *observations,
         size_t *out_optimal_path
     ) {
     // initial_state_distribution: #hidden_states
@@ -74,7 +64,7 @@ double viterbi(
         next_p = p;
         p = temp;
     }
-    size_t opt_index = argmax(num_hidden_states, p);
+    size_t opt_index = vit_argmax(num_hidden_states, p);
     double opt_log_prob = p[opt_index];
     out_optimal_path[num_observations - 1] = opt_index;
     size_t index = opt_index;
