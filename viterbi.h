@@ -16,14 +16,22 @@ size_t vit_argmax(size_t length, double *array) {
     return max_index;
 }
 
-double viterbi(
+typedef enum {
+    VITERBI_SUCCESS,
+    VITERBI_NO_OBSERVATIONS,
+    VITERBI_NO_HIDDEN_STATES,
+    VITERBI_MALLOC_ERROR
+} ViterbiStatus;
+
+ViterbiStatus viterbi(
         size_t num_hidden_states,
         size_t num_observations,
         const double *initial_state_distribution,
         const double *state_transistion_matrix,
         const double *observation_matrix,
         const size_t *observations,
-        size_t *out_optimal_path
+        size_t *out_optimal_path,
+        double *out_optimal_log_prob
     ) {
     // initial_state_distribution: #hidden_states
     // state_transistion_matrix: #hidden_states * #hidden_states
@@ -32,10 +40,14 @@ double viterbi(
     // P(observation j | state i) = observation_matrix[i + j*num_hidden_states]
     // observations: #observations
     if(num_observations == 0) {
-        return -1.0;
+        return VITERBI_NO_OBSERVATIONS;
+    }
+    if(num_hidden_states == 0) {
+        return VITERBI_NO_HIDDEN_STATES;
     }
 
     double *p = malloc(sizeof(double)*num_hidden_states);
+    if(!p) return VITERBI_MALLOC_ERROR;
     for(size_t i=0; i < num_hidden_states; ++i) {
         p[i] =
             log(observation_matrix[i + observations[0]*num_hidden_states])
@@ -43,7 +55,9 @@ double viterbi(
     }
 
     double *next_p = malloc(sizeof(double)*num_hidden_states);
+    if(!next_p) return VITERBI_MALLOC_ERROR;
     size_t *paths = malloc(sizeof(size_t)*num_hidden_states*(num_observations - 1));
+    if(!paths) return VITERBI_MALLOC_ERROR;
     for(size_t step = 1; step < num_observations; ++step) {
         for(size_t state = 0; state < num_hidden_states; ++state) {
             paths[state + num_hidden_states*(step-1)] = 0;
@@ -65,7 +79,7 @@ double viterbi(
         p = temp;
     }
     size_t opt_index = vit_argmax(num_hidden_states, p);
-    double opt_log_prob = p[opt_index];
+    *out_optimal_log_prob = p[opt_index];
     out_optimal_path[num_observations - 1] = opt_index;
     size_t index = opt_index;
     for(size_t i = num_observations - 2; i != SIZE_MAX; --i) {
@@ -76,7 +90,7 @@ double viterbi(
     free(p);
     free(next_p);
     free(paths);
-    return opt_log_prob;
+    return VITERBI_SUCCESS;
 }
 
 #endif

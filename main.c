@@ -31,16 +31,19 @@ void print_array(size_t length, const size_t *array) {
 void run_test_case(test_case_t *test_case) {
     printf("Running test case \"%s\"\n", test_case->case_name);
     size_t *out_optimal_path = malloc(sizeof(size_t)*test_case->observation_length);
-    double out_log_prob = viterbi(
+    double out_optimal_log_prob;
+    ViterbiStatus status = viterbi(
         test_case->num_hidden_states,
         test_case->observation_length,
         test_case->initial_state_distribution,
         test_case->state_transistion_matrix,
         test_case->observation_matrix,
         test_case->observations,
-        out_optimal_path
+        out_optimal_path,
+        &out_optimal_log_prob
     );
-    double out_prob = exp(out_log_prob);
+    assert(status == VITERBI_SUCCESS);
+    double out_prob = exp(out_optimal_log_prob);
     printf("Expected probability: %f, actual probability: %f\n", test_case->expected_optimal_probability, out_prob);
     assert(fabs(out_prob - test_case->expected_optimal_probability) < 1e-9);
     printf("Expected path: "); print_array(test_case->observation_length, test_case->expected_optimal_path); printf("\n");
