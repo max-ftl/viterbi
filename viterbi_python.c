@@ -85,12 +85,15 @@ static PyObject *run_viterbi(PyObject *self, PyObject *args) {
     size_t num_hidden_states = (size_t) *np_initial_state_distribution_shape;
     npy_intp *np_observations_shape = PyArray_DIMS(np_observations);
     size_t num_observations = (size_t) *np_observations_shape;
+    npy_intp *np_observation_matrix_shape = PyArray_DIMS(np_observation_matrix);
+    size_t num_possible_observations = (size_t) np_observation_matrix_shape[1];
 
     size_t *out_optimal_path = malloc(sizeof(size_t) * num_observations);
     double out_optimal_log_prob;
     viterbi(
         num_hidden_states,
         num_observations,
+        num_possible_observations,
         initial_state_distribution,
         state_transistion_matrix,
         observation_matrix,
@@ -98,6 +101,7 @@ static PyObject *run_viterbi(PyObject *self, PyObject *args) {
         out_optimal_path,
         &out_optimal_log_prob
     );
+    
 
     Py_RETURN_NONE;
 }
