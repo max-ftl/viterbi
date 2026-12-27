@@ -35,6 +35,7 @@ void run_test_case(test_case_t *test_case) {
     ViterbiStatus status = viterbi(
         test_case->num_hidden_states,
         test_case->observation_length,
+        test_case->num_possible_observations,
         test_case->initial_state_distribution,
         test_case->state_transistion_matrix,
         test_case->observation_matrix,
@@ -141,6 +142,7 @@ int main() {
     };
     test_case_t case_7 = {
         .num_hidden_states = 2,
+        .num_possible_observations = 2,
         .observation_length = 3,
         .initial_state_distribution = (double[]){ 0.5, 0.5 },
         .state_transistion_matrix = (double[]){
@@ -148,8 +150,8 @@ int main() {
             1., 0.
         },
         .observation_matrix = (double[]){
-            0.5, 0.6,
-            0.5, 0.4
+            0.5, 0.5,
+            0.6, 0.4
         },
         .observations = (size_t[]) { 0, 0, 0 },
 
@@ -161,6 +163,7 @@ int main() {
     };
     test_case_t case_8 = {
         .num_hidden_states = 2,
+        .num_possible_observations = 2,
         .observation_length = 3,
         .initial_state_distribution = (double[]){ 0.5, 0.5 },
         .state_transistion_matrix = (double[]){
@@ -168,16 +171,37 @@ int main() {
             1., 0.
         },
         .observation_matrix = (double[]){
-            0.5, 1.,
-            0.5, 0.
+            0.5, 0.5,
+            0.999, 0.001
         },
         .observations = (size_t[]) { 0, 1, 1 },
 
-        .case_name = "Impossible observations",
+        .case_name = "Almost impossible observations",
 
-        .expected_optimal_path = (size_t[]){ 0, 1, 0 },
-        // Every possible sequence of observations and state should have the same prob.
-        .expected_optimal_probability = 0.
+        .expected_optimal_path = (size_t[]){ 1, 0, 1 },
+        .expected_optimal_probability = 0.5 * (0.999 * 0.5 * 0.001)
+    };
+    test_case_t case_9 = {
+        .num_hidden_states = 3,
+        .num_possible_observations = 2,
+        .observation_length = 5,
+        .initial_state_distribution = (double[]){ 0.9, 0.05, 0.05 },
+        .state_transistion_matrix = (double[]){
+            0.05, 0.9, 0.05,
+            0.05, 0.05, 0.9,
+            0.05, 0.05, 0.9
+        },
+        .observation_matrix = (double[]){
+            0.5, 0.5,
+            0.5, 0.5,
+            0.5, 0.5,
+        },
+        .observations = (size_t[]) { 0, 1, 1, 1, 0 },
+
+        .case_name = "Observations indifferent, one clear best state path",
+
+        .expected_optimal_path = (size_t[]){ 0, 1, 2, 2, 2 },
+        .expected_optimal_probability = 0.9 * (0.9*0.9*0.9*0.9) * 0.5*0.5*0.5*0.5*0.5,
     };
     run_test_case(&case_1);
     printf("\n");
@@ -194,6 +218,8 @@ int main() {
     run_test_case(&case_7);
     printf("\n");
     run_test_case(&case_8);
+    printf("\n");
+    run_test_case(&case_9);
     printf("\n");
     printf("All tests passed :)\n");
     return 0;

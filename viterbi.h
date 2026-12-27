@@ -26,18 +26,19 @@ typedef enum {
 ViterbiStatus viterbi(
         size_t num_hidden_states,
         size_t num_observations,
+        size_t num_possible_observations,
         const double *initial_state_distribution,
-        const double *state_transistion_matrix,
+        const double *state_transition_matrix,
         const double *observation_matrix,
         const size_t *observations,
         size_t *out_optimal_path,
         double *out_optimal_log_prob
     ) {
     // initial_state_distribution: #hidden_states
-    // state_transistion_matrix: #hidden_states * #hidden_states
-    // P(next_step j | current_step i) = state_transistion_matrix[i + j*num_hidden_states]
+    // state_transition_matrix: #hidden_states * #hidden_states
+    // P(next_step j | current_step i) = state_transition_matrix[i*num_hidden_states + j]
     // observation_matrix: #hidden_state * #observations
-    // P(observation j | state i) = observation_matrix[i + j*num_hidden_states]
+    // P(observation j | state i) = observation_matrix[i*num_possible_observations + j]
     // observations: #observations
     if(num_observations == 0) {
         return VITERBI_NO_OBSERVATIONS;
@@ -50,7 +51,7 @@ ViterbiStatus viterbi(
     if(!p) return VITERBI_MALLOC_ERROR;
     for(size_t i=0; i < num_hidden_states; ++i) {
         p[i] =
-            log(observation_matrix[i + observations[0]*num_hidden_states])
+            log(observation_matrix[i*num_possible_observations + observations[0]])
             + log(initial_state_distribution[i]);
     }
 
@@ -64,9 +65,9 @@ ViterbiStatus viterbi(
             next_p[state] = -INFINITY;
             double max_log_prob = -INFINITY;
             for(size_t previous_state = 0; previous_state < num_hidden_states; ++previous_state) {
-               double log_prob = log(state_transistion_matrix[state + previous_state*num_hidden_states])
+               double log_prob = log(state_transition_matrix[previous_state*num_hidden_states + state])
                    + p[previous_state]
-                   + log(observation_matrix[state + num_hidden_states*observations[step]]);
+                   + log(observation_matrix[state*num_possible_observations + observations[step]]);
                if(log_prob > max_log_prob) {
                    max_log_prob = log_prob;
                    next_p[state] = max_log_prob;
@@ -83,7 +84,7 @@ ViterbiStatus viterbi(
     out_optimal_path[num_observations - 1] = opt_index;
     size_t index = opt_index;
     for(size_t i = num_observations - 2; i != SIZE_MAX; --i) {
-        out_optimal_path[i] = paths[index];
+        out_optimal_path[i] = paths[index + num_hidden_states*i];
         index = paths[index];
     }
 
