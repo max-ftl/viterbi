@@ -5,18 +5,18 @@
 #include <numpy/arrayobject.h>
 
 static PyObject *say_hello(PyObject *self, PyObject *args) {
-    printf("hello!\n");
+    
     Py_RETURN_NONE;
 }
 
 static PyObject *print_list(PyObject *self, PyObject *args) {
-    printf("Args tuple? %d\n", PyTuple_Check(args));
-    printf("Tuple size: %d\n", PyTuple_Size(args));
+    
+    
     PyObject *list;
     int ok = PyArg_ParseTuple(args, "O", &list);
-    printf("ok? %d\n", ok);
-    printf("length: %d\n", PyObject_Length(list));
-    printf("is list? %d\n", PyList_Check(list));
+    
+    
+    
     Py_RETURN_NONE;
 }
 
@@ -25,32 +25,21 @@ static bool is_aligned(PyObject *np_array) {
 }
 
 static PyObject *run_viterbi(PyObject *self, PyObject *args) {
-    // Signature:
-    //    size_t num_hidden_states,
-    //    size_t num_observations,
-    //    const double *initial_state_distribution,
-    //    const double *state_transistion_matrix,
-    //    const double *observation_matrix,
-    //    const size_t *observations,
-    //    size_t *out_optimal_path,
-    //    double *out_optimal_log_prob
-    //
-    //    Python Signature:
-    //    initial_state_distribution: List[float]
-    //    state_transistion_matrix: List[List[float]]
-    //    observation_matrix: List[List[float]]
-    //    observations: List[int]
     PyObject *np_initial_state_distribution;
     PyObject *np_state_transition_matrix;
     PyObject *np_observation_matrix;
     PyObject *np_observations;
+    PyObject *np_out_optimal_path;
+    PyObject *np_out_optimal_log_prob;
     int ok = PyArg_ParseTuple(
             args,
-            "OOOO",
+            "OOOOOO",
             &np_initial_state_distribution,
             &np_state_transition_matrix,
             &np_observation_matrix,
-            &np_observations
+            &np_observations,
+            &np_out_optimal_path,
+            &np_out_optimal_log_prob
             );
     if(!ok) return NULL;
     PyArray_Descr *descr;
@@ -76,10 +65,26 @@ static PyObject *run_viterbi(PyObject *self, PyObject *args) {
     descr = PyArray_DESCR(np_observations);
     if(!is_aligned(np_observations)) return NULL;
 
+    if(!PyArray_Check(np_out_optimal_path)) return NULL;
+    if(PyArray_NDIM(np_out_optimal_path) != 1) return NULL;
+    descr = PyArray_DESCR(np_out_optimal_path);
+    if(!is_aligned(np_out_optimal_path)) return NULL;
+    
+
+    if(!PyArray_Check(np_out_optimal_log_prob)) return NULL;
+    if(PyArray_NDIM(np_out_optimal_log_prob) != 0) return NULL;
+    descr = PyArray_DESCR(np_out_optimal_log_prob);
+    if(!is_aligned(np_out_optimal_log_prob)) return NULL;
+    
+    
+
     double *initial_state_distribution = PyArray_DATA(np_initial_state_distribution);
     double *state_transistion_matrix = (double*) PyArray_DATA(np_state_transition_matrix);
     double *observation_matrix = (double*) PyArray_DATA(np_observation_matrix); 
     size_t *observations = (size_t*) PyArray_DATA(np_observations);
+    size_t *out_optimal_path = (size_t*) PyArray_DATA(np_out_optimal_path);
+    double *out_optimal_log_prob = (double*) PyArray_DATA(np_out_optimal_log_prob);
+    
 
     npy_intp *np_initial_state_distribution_shape = PyArray_DIMS(np_initial_state_distribution);
     size_t num_hidden_states = (size_t) *np_initial_state_distribution_shape;
@@ -88,8 +93,6 @@ static PyObject *run_viterbi(PyObject *self, PyObject *args) {
     npy_intp *np_observation_matrix_shape = PyArray_DIMS(np_observation_matrix);
     size_t num_possible_observations = (size_t) np_observation_matrix_shape[1];
 
-    size_t *out_optimal_path = malloc(sizeof(size_t) * num_observations);
-    double out_optimal_log_prob;
     viterbi(
         num_hidden_states,
         num_observations,
@@ -99,7 +102,7 @@ static PyObject *run_viterbi(PyObject *self, PyObject *args) {
         observation_matrix,
         observations,
         out_optimal_path,
-        &out_optimal_log_prob
+        out_optimal_log_prob
     );
     
 
