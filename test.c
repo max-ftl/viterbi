@@ -203,6 +203,26 @@ int main() {
         .expected_optimal_path = (size_t[]){ 0, 1, 2, 2, 2 },
         .expected_optimal_probability = 0.9 * (0.9*0.9*0.9*0.9) * 0.5*0.5*0.5*0.5*0.5,
     };
+    test_case_t case_10 = {
+        .num_hidden_states = 2,
+        .num_possible_observations = 3,
+        .observation_length = 3,
+        .initial_state_distribution = (double[]){ 0.6, 0.4 },
+        .state_transistion_matrix = (double[]){
+            0.7, 0.3,
+            0.4, 0.6,
+        },
+        .observation_matrix = (double[]){
+            0.5, 0.4, 0.1,
+            0.1, 0.3, 0.6,
+        },
+        .observations = (size_t[]) { 0, 1, 2 },
+
+        .case_name = "https://en.wikipedia.org/wiki/Viterbi_algorithm#Example",
+
+        .expected_optimal_path = (size_t[]){ 0, 0, 1 },
+        .expected_optimal_probability = 0.01512,
+    };
     run_test_case(&case_1);
     printf("\n");
     run_test_case(&case_2);
@@ -220,6 +240,8 @@ int main() {
     run_test_case(&case_8);
     printf("\n");
     run_test_case(&case_9);
+    printf("\n");
+    run_test_case(&case_10);
     printf("\n");
     printf("All tests passed :)\n");
     return 0;
