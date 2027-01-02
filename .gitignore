@@ -1,3 +1,9 @@
-test
-viterbi_python.so
+/test
+*.so
 .venv
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/

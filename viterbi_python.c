@@ -118,11 +118,11 @@ static PyMethodDef viterbi_methods[] = {
 
 static struct PyModuleDef viterbi_python = {
     .m_base = PyModuleDef_HEAD_INIT,
-    .m_name = "viterbi",
+    .m_name = "viterbi._native",
     .m_methods = viterbi_methods,
 };
 
-PyMODINIT_FUNC PyInit_viterbi_python() {
+PyMODINIT_FUNC PyInit__native() {
     if(PyArray_ImportNumPyAPI() < 0) {
         return NULL;
     }

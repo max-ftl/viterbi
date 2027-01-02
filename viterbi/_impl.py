@@ -1,5 +1,7 @@
-import viterbi_python
 import numpy as np
+
+from viterbi import _native
+
 
 def viterbi(
     initial_state_distribution: np.ndarray,
@@ -26,7 +28,7 @@ def viterbi(
     out_opt_path = np.zeros((observations.shape[0],), dtype = np.uintp)
     out_opt_log_prob = np.array(0.0, dtype = np.float64)
 
-    viterbi_python.run_viterbi(
+    _native.run_viterbi(
             initial_state_distribution,
             state_transition_matrix,
             observation_matrix,
@@ -36,8 +38,3 @@ def viterbi(
     )
 
     return (out_opt_path, out_opt_log_prob.item())
-
-path, log_prob = viterbi([1.], [[1.]], [[0.1, 0.9]], [0,1])
-print(path)
-print(np.exp(log_prob))
-
