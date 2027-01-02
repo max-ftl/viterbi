@@ -82,10 +82,8 @@ ViterbiStatus viterbi(
     size_t opt_index = vit_argmax(num_hidden_states, p);
     *out_optimal_log_prob = p[opt_index];
     out_optimal_path[num_observations - 1] = opt_index;
-    size_t index = opt_index;
     for(size_t i = num_observations - 2; i != SIZE_MAX; --i) {
-        out_optimal_path[i] = paths[index + num_hidden_states*i];
-        index = paths[index];
+        out_optimal_path[i] = paths[out_optimal_path[i+1] + num_hidden_states*i];
     }
 
     free(p);
